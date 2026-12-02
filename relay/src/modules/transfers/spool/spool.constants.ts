@@ -1,0 +1,11 @@
+export const SPOOL_DIRECTORY = 'SPOOL_DIR';
+export const DEFAULT_SPOOL_DIRECTORY = './.spool';
+
+export const MAX_FILE_SIZE_BYTES = 'MAX_FILE_SIZE_BYTES';
+export const DEFAULT_MAX_FILE_SIZE_BYTES = 1024 * 1024 * 1024; // 1 GiB
+
+export const MAX_SPOOL_SIZE_BYTES = 'MAX_SPOOL_SIZE_BYTES';
+export const DEFAULT_MAX_SPOOL_SIZE_BYTES = 10 * 1024 * 1024 * 1024; // 10 GiB
+
+export const SPOOL_PARTIAL_EXTENSION = '.part';
+export const SPOOL_COMPLETED_EXTENSION = '.blob';

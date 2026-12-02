@@ -7,6 +7,10 @@ import { TransfersService } from "./transfers.service";
 import { FilesModule } from "./files/files.module";
 import { DeliveriesModule } from './deliveries/deliveries.module';
 import { StreamConnectionsModule } from './stream-connections/stream-connections.module';
+import { SpoolModule } from './spool/spool.module';
+import { FileUploadController } from './files/file-upload.controller';
+import { FileDownloadService } from "./files/file-download.service";
+import { FileDownloadController } from "./files/file-download.controller";
 
 @Module({
     imports: [
@@ -14,13 +18,17 @@ import { StreamConnectionsModule } from './stream-connections/stream-connections
         ParticipantsModule,
         FilesModule,
         DeliveriesModule,
-        StreamConnectionsModule
+        StreamConnectionsModule,
+        SpoolModule,
     ],
     controllers: [
         TransfersController,
+        FileUploadController,
+        FileDownloadController,
     ],
     providers: [
         TransfersService,
+        FileDownloadService,
     ],
     exports: [
         TransfersService,

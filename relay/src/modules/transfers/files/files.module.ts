@@ -4,11 +4,14 @@ import { FILES_REPOSITORY } from "./files.repository";
 import { SessionsModule } from "../sessions/sessions.module";
 import { ParticipantsModule } from "../participants/participants.module";
 import { FilesService } from "./files.service";
+import { SpoolModule } from '../spool/spool.module';
+import { FileUploadService } from './file-upload.service';
 
 @Module({
     imports: [
         SessionsModule,
         ParticipantsModule,
+        SpoolModule,
     ],
     providers: [
         InMemoryFilesRepository,
@@ -16,11 +19,13 @@ import { FilesService } from "./files.service";
             provide: FILES_REPOSITORY,
             useExisting: InMemoryFilesRepository
         },
-        FilesService
+        FilesService,
+        FileUploadService,
     ],
     exports: [
         FILES_REPOSITORY,
-        FilesService
+        FilesService,
+        FileUploadService,
     ],
 })
 export class FilesModule {}

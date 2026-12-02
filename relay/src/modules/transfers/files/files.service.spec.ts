@@ -1,3 +1,5 @@
+import { jest } from '@jest/globals';
+
 import {
     BadRequestException,
     ForbiddenException,
@@ -14,10 +16,21 @@ import { InMemoryParticipantsRepository } from '../participants/in-memory-partic
 import { InMemoryFilesRepository } from './in-memory-files.repository';
 import { FilesService } from './files.service';
 
+import { ConflictException } from '@nestjs/common';
+import { SpoolService } from '../spool/spool.service';
+
+import { HttpException, HttpStatus } from '@nestjs/common';
+
+import { FilesRepository } from './files.repository';
+
 describe('FilesService', () => {
     let sessionsService: SessionsService;
     let participantsService: ParticipantsService;
     let filesService: FilesService;
+    let spoolService: {
+        reserve: jest.Mock;
+        releaseReservation: jest.Mock;
+    };
 
     beforeEach(() => {
         sessionsService = new SessionsService(
@@ -29,10 +42,16 @@ describe('FilesService', () => {
             sessionsService,
         );
 
+        spoolService = {
+            reserve: jest.fn(),
+            releaseReservation: jest.fn(),
+        };
+
         filesService = new FilesService(
             new InMemoryFilesRepository(),
             sessionsService,
             participantsService,
+            spoolService as unknown as SpoolService,
         );
     });
 
@@ -162,6 +181,118 @@ describe('FilesService', () => {
                     fileInput,
                 ),
             ).rejects.toThrow(BadRequestException);
+        });
+
+        it('reserves spool capacity when a file is announced', async () => {
+            const { session, sender } =
+                await createTransferWithParticipants();
+
+            const file = await filesService.announceFile(
+                session.id,
+                sender.id,
+                fileInput,
+            );
+
+            expect(spoolService.reserve).toHaveBeenCalledTimes(1);
+
+            expect(spoolService.reserve).toHaveBeenCalledWith(
+                file.id,
+                fileInput.size,
+            );
+
+            expect(spoolService.releaseReservation).not.toHaveBeenCalled();
+        });
+
+        it('releases the reservation if file creation fails', async () => {
+            const repository: jest.Mocked<FilesRepository> = {
+                create: jest.fn<FilesRepository['create']>().mockRejectedValue(
+                    new Error('Repository failure'),
+                ),
+                findById: jest.fn<FilesRepository['findById']>(),
+                findBySessionId: jest.fn<FilesRepository['findBySessionId']>(),
+                update: jest.fn<FilesRepository['update']>(),
+                delete: jest.fn<FilesRepository['delete']>(),
+            };
+
+            const failingFilesService = new FilesService(
+                repository,
+                sessionsService,
+                participantsService,
+                spoolService as unknown as SpoolService,
+            );
+
+            const { session, sender } =
+                await createTransferWithParticipants();
+
+            await expect(
+                failingFilesService.announceFile(
+                    session.id,
+                    sender.id,
+                    fileInput,
+                ),
+            ).rejects.toThrow('Repository failure');
+
+            expect(spoolService.reserve).toHaveBeenCalledTimes(1);
+
+            const reservedFileId = spoolService.reserve.mock.calls[0][0];
+
+            expect(spoolService.releaseReservation).toHaveBeenCalledTimes(1);
+            expect(spoolService.releaseReservation).toHaveBeenCalledWith(
+                reservedFileId,
+            );
+        });
+
+        it('does not create a file record if spool reservation fails', async () => {
+            spoolService.reserve.mockImplementation(() => {
+                throw new HttpException(
+                    'Insufficient spool capacity',
+                    HttpStatus.INSUFFICIENT_STORAGE,
+                );
+            });
+
+            const { session, sender } =
+                await createTransferWithParticipants();
+
+            const repository = new InMemoryFilesRepository();
+
+            const filesServiceWithRepository = new FilesService(
+                repository,
+                sessionsService,
+                participantsService,
+                spoolService as unknown as SpoolService,
+            );
+
+            await expect(
+                filesServiceWithRepository.announceFile(
+                    session.id,
+                    sender.id,
+                    fileInput,
+                ),
+            ).rejects.toThrow(HttpException);
+
+            expect(spoolService.reserve).toHaveBeenCalledTimes(1);
+
+            expect(
+                await repository.findBySessionId(session.id),
+            ).toHaveLength(0);
+
+            expect(spoolService.releaseReservation).not.toHaveBeenCalled();
+        });
+
+        it('does not release spool reservation when an upload is completed', async () => {
+            const { session, sender } =
+                await createTransferWithParticipants();
+
+            const file = await filesService.announceFile(
+                session.id,
+                sender.id,
+                fileInput,
+            );
+
+            await filesService.startUpload(file.id, sender.id);
+            await filesService.completeUpload(file.id, sender.id);
+
+            expect(spoolService.releaseReservation).not.toHaveBeenCalled();
         });
     });
 

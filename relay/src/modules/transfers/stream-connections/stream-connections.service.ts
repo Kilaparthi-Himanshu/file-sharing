@@ -172,15 +172,15 @@ export class StreamConnectionsService {
             throw new ConflictException('Stream connection is not in the opening state');
         }
 
-        // Start the corresponding domain lifecycle before activating the connection.
-        if (connection.direction === 'upload') {
-            await this.filesService.startUpload(connection.fileId, connection.participantId);
-        } else {
+        if (connection.direction === 'download') {
             if (!connection.deliveryId) {
                 throw new BadRequestException('Download connection has no delivery ID');
             }
 
-            await this.deliveriesService.startDelivery(connection.deliveryId, connection.participantId);
+            await this.deliveriesService.startDelivery(
+                connection.deliveryId,
+                connection.participantId,
+            );
         }
 
         connection.status = transitionState(
@@ -254,13 +254,7 @@ export class StreamConnectionsService {
 
         const updatedConnection = await this.repository.update(connection);
 
-        // Upload completion makes the file available to receivers.
-        if (connection.direction === 'upload') {
-            await this.filesService.completeUpload(
-                connection.fileId,
-                connection.participantId,
-            );
-        } else {
+        if (connection.direction === 'download') {
             if (!connection.deliveryId) {
                 throw new BadRequestException('Download connection has no delivery ID');
             }
@@ -288,14 +282,15 @@ export class StreamConnectionsService {
 
         const updatedConnection = await this.repository.update(connection);
 
-        if (connection.direction === 'upload') {
-            await this.filesService.failUpload(connection.fileId, connection.participantId);
-        } else {
+        if (connection.direction === 'download') {
             if (!connection.deliveryId) {
                 throw new BadRequestException('Download connection has no delivery ID');
             }
 
-            await this.deliveriesService.failDelivery(connection.deliveryId, connection.participantId);
+            await this.deliveriesService.failDelivery(
+                connection.deliveryId,
+                connection.participantId,
+            );
         }
 
         return updatedConnection;
@@ -320,14 +315,15 @@ export class StreamConnectionsService {
 
         const updatedConnection = await this.repository.update(connection);
 
-        if (connection.direction === 'upload') {
-            await this.filesService.failUpload(connection.fileId, connection.participantId);
-        } else {
+        if (connection.direction === 'download') {
             if (!connection.deliveryId) {
                 throw new BadRequestException('Download connection has no delivery ID');
             }
 
-            await this.deliveriesService.failDelivery(connection.deliveryId, connection.participantId);
+            await this.deliveriesService.failDelivery(
+                connection.deliveryId,
+                connection.participantId,
+            );
         }
 
         return updatedConnection;

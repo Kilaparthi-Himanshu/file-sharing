@@ -210,7 +210,7 @@ describe('StreamConnectionsService', () => {
     });
 
     describe('connection lifecycle', () => {
-        it('should activate an upload connection and start the file upload', async () => {
+        it('should activate an upload connection without starting the file upload', async () => {
             const connection = await service.createUploadConnection(
                 sessionId,
                 fileId,
@@ -221,7 +221,7 @@ describe('StreamConnectionsService', () => {
             const file = await filesService.getFile(fileId);
 
             expect(activated.status).toBe('active');
-            expect(file.uploadStatus).toBe('uploading');
+            expect(file.uploadStatus).toBe('announced');
         });
 
         it('should activate a download connection and start the delivery', async () => {
@@ -299,7 +299,7 @@ describe('StreamConnectionsService', () => {
             ).rejects.toThrow(BadRequestException);
         });
 
-        it('should complete an upload and make the file available', async () => {
+        it('should complete an upload connection without changing file state', async () => {
             const connection = await service.createUploadConnection(
                 sessionId,
                 fileId,
@@ -315,7 +315,7 @@ describe('StreamConnectionsService', () => {
             expect(completed.status).toBe('completed');
             expect(completed.bytesTransferred).toBe(1024);
             expect(completed.closedAt).toBeDefined();
-            expect(file.uploadStatus).toBe('available');
+            expect(file.uploadStatus).toBe('announced');
         });
 
         it('should reject completing a connection before all bytes are transferred', async () => {
@@ -346,7 +346,7 @@ describe('StreamConnectionsService', () => {
             expect(aborted.closedAt).toBeDefined();
         });
 
-        it('should mark the file upload as failed when an upload connection is aborted', async () => {
+        it('should not change file state when an upload connection is aborted', async () => {
             const connection = await service.createUploadConnection(
                 sessionId,
                 fileId,
@@ -357,7 +357,7 @@ describe('StreamConnectionsService', () => {
 
             const file = await filesService.getFile(fileId);
 
-            expect(file.uploadStatus).toBe('failed');
+            expect(file.uploadStatus).toBe('announced');
         });
 
         it('should fail an active connection and record the reason', async () => {
@@ -379,7 +379,7 @@ describe('StreamConnectionsService', () => {
             expect(failed.closedAt).toBeDefined();
         });
 
-        it('should mark the file upload as failed when an upload connection fails', async () => {
+        it('should not change file state when an upload connection fails', async () => {
             const connection = await service.createUploadConnection(
                 sessionId,
                 fileId,
@@ -395,7 +395,7 @@ describe('StreamConnectionsService', () => {
 
             const file = await filesService.getFile(fileId);
 
-            expect(file.uploadStatus).toBe('failed');
+            expect(file.uploadStatus).toBe('announced');
         });
 
         it('should reject an empty failure reason', async () => {

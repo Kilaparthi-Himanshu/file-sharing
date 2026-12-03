@@ -35,7 +35,7 @@ describe('DeliveriesService', () => {
         // Create a transfer session and its sender.
         const transfer = await transfersService.createTransfer();
 
-        sessionId = transfer.transferId;
+        sessionId = transfer.session.id;
         senderId = transfer.senderParticipant.id;
 
         // Join two receivers.
@@ -132,7 +132,7 @@ describe('DeliveriesService', () => {
 
         const anotherReceiver =
             await participantsService.createReceiverParticipant(
-                anotherTransfer.transferId,
+                anotherTransfer.session.id,
             );
 
         await expect(

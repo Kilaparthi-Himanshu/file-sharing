@@ -7,6 +7,8 @@ export interface SessionsRepository {
 
     findById(id: string): Promise<TransferSession | null>;
 
+    findByTransferCode(code: string): Promise<TransferSession | null>;
+
     update(session: TransferSession): Promise<TransferSession>;
 
     delete(id: string): Promise<void>;

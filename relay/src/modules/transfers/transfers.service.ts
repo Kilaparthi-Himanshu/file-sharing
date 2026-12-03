@@ -2,7 +2,24 @@ import { Injectable } from "@nestjs/common";
 import { Participant, TransferSession } from "./domain";
 import { SessionsService } from "./sessions/sessions.service";
 import { ParticipantsService } from "./participants/participants.service";
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
+
+const TRANSFER_CODE_ALPHABET =
+    "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+const TRANSFER_CODE_LENGTH = 6;
+
+function generateTransferCode(): string {
+    let code = "";
+
+    for (let i = 0; i < TRANSFER_CODE_LENGTH; i++) {
+        code += TRANSFER_CODE_ALPHABET[
+            randomInt(TRANSFER_CODE_ALPHABET.length)
+        ];
+    }
+
+    return code;
+}
 
 export interface CreateTransferResult {
     transferId: string;
@@ -20,27 +37,64 @@ export class TransfersService {
     async createTransfer(): Promise<CreateTransferResult> {
         const senderParticipantId = randomUUID();
 
-        // 1. Create the session with its designated sender ID.
-        const session = await this.sessionsService.createSession(senderParticipantId);
+        let session: TransferSession | null = null;
+
+        // Generate a unique public transfer code.
+        for (let attempt = 0; attempt < 5; attempt++) {
+            const transferCode = generateTransferCode();
+
+            try {
+                session = await this.sessionsService.createSession(
+                    senderParticipantId,
+                    transferCode,
+                );
+
+                break;
+            } catch (error) {
+                // Retry only if the generated code collided.
+                // Other errors should propagate.
+                if (
+                    error instanceof Error &&
+                    error.message.includes("Transfer code") &&
+                    error.message.includes("already exists")
+                ) {
+                    continue;
+                }
+
+                throw error;
+            }
+        }
+
+        if (!session) {
+            throw new Error("Unable to generate a unique transfer code");
+        }
 
         try {
-            // 2. Create the designated sender participant.
-            const senderParticipant = await this.participantService.createSenderParticipant(
-                session.id,
-                senderParticipantId,
-            );
+            const senderParticipant =
+                await this.participantService.createSenderParticipant(
+                    session.id,
+                    senderParticipantId,
+                );
 
-            // 3. Return the transfer details.
             return {
-                transferId: session.id,
+                transferId: session.transferCode,
                 session,
                 senderParticipant,
-            }
+            };
         } catch (error) {
-            // Roll back the session if sender creation fails.
             await this.sessionsService.deleteSession(session.id);
-
             throw error;
         }
+    }
+
+    async joinTransfer(transferCode: string) {
+        const session = await this.sessionsService.getSessionByTransferCode(transferCode);
+
+        const receiverParticipant = await this.participantService.createReceiverParticipant(session.id);
+
+        return {
+            transferCode: session.transferCode,
+            receiverParticipant,
+        };
     }
 }

@@ -6,12 +6,16 @@ import { ParticipantsModule } from "../participants/participants.module";
 import { FilesService } from "./files.service";
 import { SpoolModule } from '../spool/spool.module';
 import { FileUploadService } from './file-upload.service';
+import { FilesController } from './files.controller';
 
 @Module({
     imports: [
         SessionsModule,
         ParticipantsModule,
         SpoolModule,
+    ],
+    controllers: [
+        FilesController,
     ],
     providers: [
         InMemoryFilesRepository,

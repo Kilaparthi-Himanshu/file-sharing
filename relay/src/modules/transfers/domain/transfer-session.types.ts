@@ -7,6 +7,9 @@ export type TransferSessionStatus =
 export interface TransferSession {
     id: string;
 
+    // Public, human-facing transfer code.
+    transferCode: string;
+
     // The participant ID of the one designated sender.
     senderParticipantId: string;
 

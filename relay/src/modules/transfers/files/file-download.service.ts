@@ -4,7 +4,6 @@ import type { ReadStream } from 'node:fs';
 import type { FileTransfer, StreamConnection } from '../domain';
 
 import { FilesService } from './files.service';
-import { DeliveriesService } from '../deliveries/deliveries.service';
 import { StreamConnectionsService } from '../stream-connections/stream-connections.service';
 import { SpoolService } from '../spool/spool.service';
 
@@ -18,7 +17,6 @@ export interface PreparedDownload {
 export class FileDownloadService {
     constructor (
         private readonly filesService: FilesService,
-        private readonly deliveriesService: DeliveriesService,
         private readonly streamConnectionsService: StreamConnectionsService,
         private readonly spoolService: SpoolService,
     ) {}
@@ -33,18 +31,27 @@ export class FileDownloadService {
         // Activate the connection and start the delivery lifecycle.
         const activeConnection = await this.streamConnectionsService.activateConnection(connection.id);
 
-        // Retrieve the file metadata.
-        const file = await this.filesService.getFile(
-            activeConnection.fileId,
-        );
+        try {
+            const file = await this.filesService.getFile(
+                activeConnection.fileId,
+            );
 
-        // Open a new independent disk read stream for this receiver.
-        const stream = this.spoolService.createReadStream(file.id);
-        
-        return {
-            connection: activeConnection,
-            file,
-            stream,
-        };
+            const stream = this.spoolService.createReadStream(file.id);
+
+            return {
+                connection: activeConnection,
+                file,
+                stream,
+            };
+        } catch (error) {
+            await this.streamConnectionsService
+                .failConnection(
+                    activeConnection.id,
+                    'Failed to prepare download stream',
+                )
+                .catch(() => undefined);
+
+            throw error;
+        }
     }
 }

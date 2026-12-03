@@ -58,7 +58,10 @@ describe('FilesService', () => {
     async function createTransferWithParticipants() {
         const senderId = randomUUID();
 
-        const session = await sessionsService.createSession(senderId);
+        const session = await sessionsService.createSession(
+            senderId,
+            `TEST${randomUUID().slice(0, 6).toUpperCase()}`,
+        );
 
         const sender = await participantsService.createSenderParticipant(
             session.id,
@@ -69,7 +72,11 @@ describe('FilesService', () => {
             session.id,
         );
 
-        return { session, sender, receiver };
+        return {
+            session,
+            sender,
+            receiver,
+        };
     }
 
     const fileInput = {

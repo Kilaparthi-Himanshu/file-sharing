@@ -43,7 +43,7 @@ describe('StreamConnectionsService', () => {
 
         const transfer = await transfersService.createTransfer();
 
-        sessionId = transfer.transferId;
+        sessionId = transfer.session.id;
         senderId = transfer.senderParticipant.id;
 
         const receiver =

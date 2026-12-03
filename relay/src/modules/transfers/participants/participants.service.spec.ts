@@ -28,10 +28,16 @@ describe('ParticipantsService', () => {
         );
     });
 
+    async function createSession(senderId = randomUUID()) {
+        const transferCode = `TEST${randomUUID().slice(0, 6).toUpperCase()}`;
+
+        return sessionsService.createSession(senderId, transferCode);
+    }
+
     describe('createSenderParticipant', () => {
         it('creates a sender with the correct role and permissions', async () => {
             const senderId = randomUUID();
-            const session = await sessionsService.createSession(senderId);
+            const session = await createSession(senderId);
 
             const participant =
                 await participantsService.createSenderParticipant(
@@ -52,7 +58,7 @@ describe('ParticipantsService', () => {
 
         it('rejects a participant ID that does not match the designated sender', async () => {
             const senderId = randomUUID();
-            const session = await sessionsService.createSession(senderId);
+            const session = await createSession();
 
             await expect(
                 participantsService.createSenderParticipant(
@@ -64,7 +70,7 @@ describe('ParticipantsService', () => {
 
         it('rejects creating a second sender for the same session', async () => {
             const senderId = randomUUID();
-            const session = await sessionsService.createSession(senderId);
+            const session = await createSession(senderId);
 
             await participantsService.createSenderParticipant(
                 session.id,
@@ -81,7 +87,7 @@ describe('ParticipantsService', () => {
 
         it('rejects creating a sender in a closed session', async () => {
             const senderId = randomUUID();
-            const session = await sessionsService.createSession(senderId);
+            const session = await createSession(senderId);
 
             await sessionsService.closeSession(session.id);
 
@@ -97,7 +103,7 @@ describe('ParticipantsService', () => {
     describe('createReceiverParticipant', () => {
         it('creates a receiver with the correct role and permissions', async () => {
             const senderId = randomUUID();
-            const session = await sessionsService.createSession(senderId);
+            const session = await createSession();
 
             const participant =
                 await participantsService.createReceiverParticipant(
@@ -124,7 +130,10 @@ describe('ParticipantsService', () => {
         });
 
         it('rejects joining a closed session', async () => {
-            const session = await sessionsService.createSession(randomUUID());
+            const session = await sessionsService.createSession(
+                randomUUID(),
+                `TEST${randomUUID().slice(0, 6).toUpperCase()}`,
+            );
 
             await sessionsService.closeSession(session.id);
 
@@ -134,7 +143,10 @@ describe('ParticipantsService', () => {
         });
 
         it('allows multiple receivers in the same session', async () => {
-            const session = await sessionsService.createSession(randomUUID());
+            const session = await sessionsService.createSession(
+                randomUUID(),
+                `TEST${randomUUID().slice(0, 6).toUpperCase()}`,
+            );
 
             const receiver1 =
                 await participantsService.createReceiverParticipant(
@@ -157,7 +169,10 @@ describe('ParticipantsService', () => {
 
     describe('participant lifecycle', () => {
         it('retrieves participants belonging to a session', async () => {
-            const session = await sessionsService.createSession(randomUUID());
+            const session = await sessionsService.createSession(
+                randomUUID(),
+                `TEST${randomUUID().slice(0, 6).toUpperCase()}`,
+            );
 
             await participantsService.createReceiverParticipant(session.id);
 
@@ -168,7 +183,10 @@ describe('ParticipantsService', () => {
         });
 
         it('disconnects an active participant', async () => {
-            const session = await sessionsService.createSession(randomUUID());
+            const session = await sessionsService.createSession(
+                randomUUID(),
+                `TEST${randomUUID().slice(0, 6).toUpperCase()}`,
+            );
 
             const participant =
                 await participantsService.createReceiverParticipant(
@@ -185,7 +203,10 @@ describe('ParticipantsService', () => {
         });
 
         it('reconnects a disconnected participant', async () => {
-            const session = await sessionsService.createSession(randomUUID());
+            const session = await sessionsService.createSession(
+                randomUUID(),
+                `TEST${randomUUID().slice(0, 6).toUpperCase()}`,
+            );
 
             const participant =
                 await participantsService.createReceiverParticipant(
@@ -204,7 +225,10 @@ describe('ParticipantsService', () => {
         });
 
         it('does not reconnect a participant after session closure', async () => {
-            const session = await sessionsService.createSession(randomUUID());
+            const session = await sessionsService.createSession(
+                randomUUID(),
+                `TEST${randomUUID().slice(0, 6).toUpperCase()}`,
+            );
 
             const participant =
                 await participantsService.createReceiverParticipant(
@@ -220,7 +244,10 @@ describe('ParticipantsService', () => {
         });
 
         it('does not allow a participant who left to reconnect', async () => {
-            const session = await sessionsService.createSession(randomUUID());
+            const session = await sessionsService.createSession(
+                randomUUID(),
+                `TEST${randomUUID().slice(0, 6).toUpperCase()}`,
+            );
 
             const participant =
                 await participantsService.createReceiverParticipant(

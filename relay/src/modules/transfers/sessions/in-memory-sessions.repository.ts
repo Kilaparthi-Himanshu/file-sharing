@@ -12,6 +12,14 @@ export class InMemorySessionsRepository implements SessionsRepository {
             throw new Error(`Session ${session.id} already exists`);
         }
 
+        const existingCode = await this.findByTransferCode(
+            session.transferCode
+        );
+
+        if (existingCode) {
+            throw new Error(`Transfer code ${session.transferCode} already exists`);
+        }
+
         this.sessions.set(session.id, structuredClone(session));
 
         return structuredClone(session);
@@ -19,6 +27,14 @@ export class InMemorySessionsRepository implements SessionsRepository {
 
     async findById(id: string): Promise<TransferSession | null> {
         const session = this.sessions.get(id);
+
+        return session ? structuredClone(session) : null;
+    }
+
+    async findByTransferCode(code: string): Promise<TransferSession | null> {
+        const session = Array.from(this.sessions.values()).find(
+            (session) => session.transferCode === code
+        );
 
         return session ? structuredClone(session) : null;
     }

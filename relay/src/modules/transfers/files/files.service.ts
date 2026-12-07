@@ -11,8 +11,6 @@ import { FILES_REPOSITORY } from './files.repository';
 
 import type { FilesRepository } from './files.repository';
 
-import { SpoolService } from '../spool/spool.service';
-
 export interface AnnounceFileInput {
     name: string;
     size: number;
@@ -28,8 +26,6 @@ export class FilesService {
         private readonly sessionsService: SessionsService,
 
         private readonly participantsService: ParticipantsService,
-
-        private readonly spoolService: SpoolService,
     ) {}
 
     private async getAuthorizedSender(sessionId: string, senderParticipantId: string): Promise<TransferSession> {
@@ -59,7 +55,7 @@ export class FilesService {
 
         return session;
     }
-
+    
     async announceFile(
         sessionId: string,
         senderParticipantId: string,
@@ -72,37 +68,34 @@ export class FilesService {
         }
 
         if (!Number.isSafeInteger(input.size) || input.size <= 0) {
-            throw new BadRequestException('File size must be a positive safe integer');
+            throw new BadRequestException(
+                'File size must be a positive safe integer',
+            );
         }
 
         if (!input.mimeType.trim()) {
             throw new BadRequestException('File MIME type is required');
         }
 
-        const fileId = randomUUID();
-
-        this.spoolService.reserve(fileId, input.size);
-
         const now = new Date();
 
         const file: FileTransfer = {
-            id: fileId,
+            id: randomUUID(),
             sessionId,
             senderId: senderParticipantId,
             name: input.name.trim(),
             size: input.size,
             mimeType: input.mimeType.trim(),
-            uploadStatus: 'announced',
+
+            // Metadata is immediately discoverable.
+            // File bytes are NOT uploaded to the relay.
+            uploadStatus: 'available',
+
             createdAt: now,
             updatedAt: now,
         };
 
-        try {
-            return await this.repository.create(file);
-        } catch (error) {
-            this.spoolService.releaseReservation(fileId);
-            throw error;
-        }
+        return this.repository.create(file);
     }
 
     async getFile(fileId: string): Promise<FileTransfer> {

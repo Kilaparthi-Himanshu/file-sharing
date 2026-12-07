@@ -1,42 +1,58 @@
-import { Injectable } from '@nestjs/common';
-import type { ReadStream } from 'node:fs';
+import {
+    Injectable,
+    NotFoundException,
+} from '@nestjs/common';
 
 import type { FileTransfer, StreamConnection } from '../domain';
 
 import { FilesService } from './files.service';
 import { StreamConnectionsService } from '../stream-connections/stream-connections.service';
-import { SpoolService } from '../spool/spool.service';
+import { ChunkBrokerService } from '../chunk-broker/chunk-broker.service';
+
+import type { PassThrough } from 'node:stream';
 
 export interface PreparedDownload {
     connection: StreamConnection;
     file: FileTransfer;
-    stream: ReadStream;
+    stream: PassThrough;
 }
 
 @Injectable()
 export class FileDownloadService {
-    constructor (
+    constructor(
         private readonly filesService: FilesService,
         private readonly streamConnectionsService: StreamConnectionsService,
-        private readonly spoolService: SpoolService,
+        private readonly chunkBroker: ChunkBrokerService,
     ) {}
 
-    async prepareDownload(deliveryId: string, receiverParticipantId: string): Promise<PreparedDownload> {
-        // Create an authorized download connection.
-        const connection = await this.streamConnectionsService.createDownloadConnection(
-            deliveryId,
-            receiverParticipantId,
-        );
+    async prepareDownload(
+        deliveryId: string,
+        receiverParticipantId: string,
+    ): Promise<PreparedDownload> {
+        // Authorize the receiver and create a download connection.
+        const connection =
+            await this.streamConnectionsService.createDownloadConnection(
+                deliveryId,
+                receiverParticipantId,
+            );
 
-        // Activate the connection and start the delivery lifecycle.
-        const activeConnection = await this.streamConnectionsService.activateConnection(connection.id);
+        const activeConnection =
+            await this.streamConnectionsService.activateConnection(
+                connection.id,
+            );
 
         try {
             const file = await this.filesService.getFile(
                 activeConnection.fileId,
             );
 
-            const stream = this.spoolService.createReadStream(file.id);
+            // Create a live stream backed by sender-provided chunks.
+            const stream = this.chunkBroker.createDeliveryStream(
+                activeConnection.sessionId,
+                deliveryId,
+                file.id,
+                file.size,
+            );
 
             return {
                 connection: activeConnection,
@@ -47,7 +63,7 @@ export class FileDownloadService {
             await this.streamConnectionsService
                 .failConnection(
                     activeConnection.id,
-                    'Failed to prepare download stream',
+                    'Failed to prepare relay download stream',
                 )
                 .catch(() => undefined);
 

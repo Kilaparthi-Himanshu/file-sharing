@@ -24,7 +24,7 @@ export const PARTICIPANT_TRANSITIONS: TransitionMap<ParticipantStatus> = {
 }
 
 export const FILE_UPLOAD_TRANSITIONS: TransitionMap<FileUploadStatus> = {
-    announced: ['uploading', 'cancelled', 'failed'],
+    announced: ['available', 'cancelled', 'failed'],
     uploading: ['available', 'cancelled', 'failed'],
     available: ['cancelled'],
     failed: [],

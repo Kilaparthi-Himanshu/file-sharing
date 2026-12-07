@@ -51,7 +51,6 @@ describe('FilesService', () => {
             new InMemoryFilesRepository(),
             sessionsService,
             participantsService,
-            spoolService as unknown as SpoolService,
         );
     });
 
@@ -225,7 +224,6 @@ describe('FilesService', () => {
                 repository,
                 sessionsService,
                 participantsService,
-                spoolService as unknown as SpoolService,
             );
 
             const { session, sender } =
@@ -266,7 +264,6 @@ describe('FilesService', () => {
                 repository,
                 sessionsService,
                 participantsService,
-                spoolService as unknown as SpoolService,
             );
 
             await expect(
@@ -417,17 +414,17 @@ describe('FilesService', () => {
     });
 
     describe('receiver file discovery', () => {
-        it('returns only available files to receivers', async () => {
+        it('returns all announced files immediately to receivers', async () => {
             const { session, sender, receiver } =
                 await createTransferWithParticipants();
 
-            const availableFile = await filesService.announceFile(
+            const firstFile = await filesService.announceFile(
                 session.id,
                 sender.id,
                 fileInput,
             );
 
-            const uploadingFile = await filesService.announceFile(
+            const secondFile = await filesService.announceFile(
                 session.id,
                 sender.id,
                 {
@@ -437,28 +434,16 @@ describe('FilesService', () => {
                 },
             );
 
-            await filesService.startUpload(
-                availableFile.id,
-                sender.id,
-            );
-
-            await filesService.completeUpload(
-                availableFile.id,
-                sender.id,
-            );
-
-            await filesService.startUpload(
-                uploadingFile.id,
-                sender.id,
-            );
-
             const files = await filesService.getAvailableFilesForReceiver(
                 session.id,
                 receiver.id,
             );
 
-            expect(files).toHaveLength(1);
-            expect(files[0].id).toBe(availableFile.id);
+            expect(files).toHaveLength(2);
+
+            expect(files.map(file => file.id)).toEqual(
+                expect.arrayContaining([firstFile.id, secondFile.id]),
+            );
         });
 
         it('rejects a sender attempting receiver file discovery', async () => {

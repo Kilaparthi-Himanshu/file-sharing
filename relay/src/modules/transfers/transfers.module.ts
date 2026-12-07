@@ -11,6 +11,8 @@ import { SpoolModule } from './spool/spool.module';
 import { FileUploadController } from './files/file-upload.controller';
 import { FileDownloadService } from "./files/file-download.service";
 import { FileDownloadController } from "./files/file-download.controller";
+import { ChunkBrokerService } from './chunk-broker/chunk-broker.service';
+import { ChunkBrokerController } from './chunk-broker/chunk-broker.controller';
 
 @Module({
     imports: [
@@ -25,10 +27,12 @@ import { FileDownloadController } from "./files/file-download.controller";
         TransfersController,
         FileUploadController,
         FileDownloadController,
+        ChunkBrokerController,
     ],
     providers: [
         TransfersService,
         FileDownloadService,
+        ChunkBrokerService,
     ],
     exports: [
         TransfersService,
